@@ -182,13 +182,13 @@
       x.save(); x.clip(P(bodyP)); drawPrintOn(x, side); x.restore();
       x.save(); x.clip(P(bodyP));
       var g = x.createLinearGradient(80, 0, 320, 0);
-      g.addColorStop(0, 'rgba(0,0,0,.28)'); g.addColorStop(0.2, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(255,255,255,.05)'); g.addColorStop(0.8, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.30)');
+      g.addColorStop(0, 'rgba(0,0,0,.08)'); g.addColorStop(0.2, 'rgba(0,0,0,0)'); g.addColorStop(0.8, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.08)');
       x.fillStyle = g; x.fillRect(0, 0, 400, 440);
       var gv = x.createLinearGradient(0, 0, 0, 440);
       gv.addColorStop(0, light ? 'rgba(255,255,255,.10)' : 'rgba(255,255,255,.07)'); gv.addColorStop(0.45, 'rgba(255,255,255,0)'); gv.addColorStop(1, 'rgba(0,0,0,.2)');
       x.fillStyle = gv; x.fillRect(0, 0, 400, 440);
       x.filter = 'blur(5px)'; x.lineCap = 'round';
-      x.strokeStyle = light ? 'rgba(0,0,0,.14)' : 'rgba(0,0,0,.35)';
+      x.strokeStyle = light ? 'rgba(0,0,0,.07)' : 'rgba(0,0,0,.18)';
       [['M120 160 Q140 260 128 400', 10], ['M282 170 Q262 270 276 410', 9], ['M96 150 Q70 120 40 150', 8], ['M304 150 Q330 120 360 150', 8], ['M160 300 Q170 340 150 400', 5], ['M240 290 Q232 340 252 404', 5]].forEach(function (f) { x.lineWidth = f[1]; x.stroke(P(f[0])); });
       x.filter = 'none'; x.restore();
       x.strokeStyle = stroke; x.lineWidth = 1.4;
@@ -210,7 +210,7 @@
       if (tex[side]) tex[side].needsUpdate = true;
       updateReadout();
     }
-    function paintAll() { paint('front'); paint('back'); if (mats) mats.side.color.set(shade(COLOURS[S.colour][1], -0.1)).convertSRGBToLinear(); }
+    function paintAll() { paint('front'); paint('back'); if (mats) { mats.side.color.set(shade(COLOURS[S.colour][1], -0.1)).convertSRGBToLinear(); mats.inner.color.set(shade(COLOURS[S.colour][1], -0.45)).convertSRGBToLinear(); } }
 
     // ---------- three.js scene ----------
     var renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -223,28 +223,81 @@
     scene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
     scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7f6c, 0.35));
     var key = new THREE.DirectionalLight(0xffffff, 0.9); key.position.set(3, 4, 5); scene.add(key);
-    var rim = new THREE.DirectionalLight(0xffe2c4, 0.5); rim.position.set(-4, 2, -5); scene.add(rim);
+    var rim = new THREE.DirectionalLight(0xffe2c4, 0.28); rim.position.set(-4, 2, -5); scene.add(rim);
     var camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100); camera.position.set(0, 0.2, 8.6);
 
     ['front', 'back'].forEach(function (s) { tex[s] = new THREE.CanvasTexture(faces[s]); tex[s].encoding = THREE.sRGBEncoding; tex[s].anisotropy = 8; });
     var bump = new THREE.CanvasTexture(noise); bump.wrapS = bump.wrapT = THREE.RepeatWrapping; bump.repeat.set(10, 10);
-    function faceMat(t) { return new THREE.MeshStandardMaterial({ map: t, roughness: 0.92, metalness: 0, bumpMap: bump, bumpScale: 0.012, alphaTest: 0.5, envMapIntensity: 0.5 }); }
-    mats = { back: faceMat(tex.back), front: faceMat(tex.front), side: new THREE.MeshStandardMaterial({ color: 0x151412, roughness: 1, metalness: 0, bumpMap: bump, bumpScale: 0.012, envMapIntensity: 0.35 }) };
+    function faceMat(t) { return new THREE.MeshPhysicalMaterial({ map: t, roughness: 0.95, metalness: 0, bumpMap: bump, bumpScale: 0.004, alphaTest: 0.5, envMapIntensity: 0.45, sheen: 0.3, sheenRoughness: 0.9, sheenColor: new THREE.Color(0x3a3a3a), side: THREE.DoubleSide }); }
+    mats = { inner: new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 1, side: THREE.DoubleSide }), back: faceMat(tex.back), front: faceMat(tex.front), side: new THREE.MeshStandardMaterial({ color: 0x151412, roughness: 1, metalness: 0, bumpMap: bump, bumpScale: 0.012, envMapIntensity: 0.35 }) };
 
-    var loader = new THREE.SVGLoader();
-    function shapeGeo(d, depth, bevel) {
-      var data = loader.parse('<svg xmlns="http://www.w3.org/2000/svg"><path d="' + d + '"/></svg>');
-      var shapes = THREE.SVGLoader.createShapes(data.paths[0]);
-      var geo = new THREE.ExtrudeGeometry(shapes, { depth: depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel * 0.8, bevelSegments: 6, curveSegments: 24 });
-      var pos = geo.attributes.position, uv = geo.attributes.uv;
-      for (var i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / 400, 1 - pos.getY(i) / 440);
-      uv.needsUpdate = true;
-      var g0 = geo.groups[0], half = g0.count / 2;
-      geo.clearGroups();
-      geo.addGroup(g0.start, half, 0);            // the z = 0 lid: the back
-      geo.addGroup(g0.start + half, half, 2);     // the far lid: the front
-      geo.addGroup(g0.start + g0.count, pos.count - g0.count, 1); // the sides
-      geo.translate(-200, -220, -depth / 2);
+    // A garment "on an invisible body": each side is a smooth surface lifted off the flat pattern,
+    // round at the edges (like fabric wrapping a body) with a fuller chest and soft drape folds.
+    function inflateGeo(d, o) {
+      var ST = 2, NX = Math.round(400 / ST) + 1, NY = Math.round(440 / ST) + 1;
+      var mc = canvas(NX, NY), mx = mc.getContext('2d');
+      mx.scale(1 / ST, 1 / ST); mx.fill(new Path2D(d));
+      var px = mx.getImageData(0, 0, NX, NY).data, N = NX * NY, BIG = 1e6;
+      var dist = new Float32Array(N), inside = new Uint8Array(N), keep = new Uint8Array(N), i, x, y;
+      for (i = 0; i < N; i++) { inside[i] = px[i * 4 + 3] > 100 ? 1 : 0; dist[i] = inside[i] ? BIG : px[i * 4 + 3] / 255 - 0.5; } // sub-cell edge from the anti-aliased mask
+      // two-pass chamfer distance to the edge (in grid cells)
+      for (y = 0; y < NY; y++) for (x = 0; x < NX; x++) { i = y * NX + x; if (!inside[i]) continue; var v = dist[i];
+        if (x > 0) v = Math.min(v, dist[i - 1] + 1); if (y > 0) { v = Math.min(v, dist[i - NX] + 1); if (x > 0) v = Math.min(v, dist[i - NX - 1] + 1.414); if (x < NX - 1) v = Math.min(v, dist[i - NX + 1] + 1.414); } dist[i] = v; }
+      for (y = NY - 1; y >= 0; y--) for (x = NX - 1; x >= 0; x--) { i = y * NX + x; if (!inside[i]) continue; var w = dist[i];
+        if (x < NX - 1) w = Math.min(w, dist[i + 1] + 1); if (y < NY - 1) { w = Math.min(w, dist[i + NX] + 1); if (x < NX - 1) w = Math.min(w, dist[i + NX + 1] + 1.414); if (x > 0) w = Math.min(w, dist[i + NX - 1] + 1.414); } dist[i] = w; }
+      // keep a 2-cell margin round the shape so the mesh fully covers the drawn edge (the texture's alpha trims it)
+      for (y = 0; y < NY; y++) for (x = 0; x < NX; x++) { i = y * NX + x;
+        for (var dy = -2; dy <= 2 && !keep[i]; dy++) for (var dx = -2; dx <= 2; dx++) {
+          var yy = y + dy, xx = x + dx; if (yy >= 0 && yy < NY && xx >= 0 && xx < NX && px[(yy * NX + xx) * 4 + 3] > 0) { keep[i] = 1; break; } } }
+      function ss(a, b, t) { t = Math.max(0, Math.min(1, (t - a) / (b - a))); return t * t * (3 - 2 * t); }
+      function height(i, front) {
+        if (!inside[i]) return 0;
+        var X = (i % NX) * ST, Y = Math.floor(i / NX) * ST, dd = dist[i] * ST, r = o.r;
+        var tt = Math.min(1, Math.max(0, dd) / r), z = r * (1 - (1 - tt) * (1 - tt)); // rounded edge that meets the other side cleanly
+        var edge = ss(0, r, dd);
+        // the torso: fuller through the middle, like a chest/back under the fabric
+        if (X > o.tx0 && X < o.tx1 && Y > o.ty0) { var u = (X - 200) / ((o.tx1 - o.tx0) / 2 + 10); z += (front ? o.chest : o.back) * Math.max(0, 1 - u * u) * ss(o.ty0, o.ty0 + 70, Y) * edge; }
+        // soft drape: gentle waves that grow toward the hem, and pull folds from the underarms
+        var drape = Math.sin(X * 0.075 + (front ? 0.6 : 2.1)) * 2.2 * ss(o.ty0 + 120, 430, Y)
+          + Math.sin((X + Y * 0.9) * 0.05) * 1.6 * Math.exp(-Math.pow((X - 120) / 40, 2) - Math.pow((Y - 200) / 60, 2))
+          + Math.sin((X - Y * 0.9) * 0.05) * 1.6 * Math.exp(-Math.pow((X - 280) / 40, 2) - Math.pow((Y - 200) / 60, 2));
+        z += drape * edge;
+        // a sunken neck opening
+        if (o.neck) { var nk = Math.exp(-Math.pow((X - 200) / o.neck[0], 2) - Math.pow((Y - o.neck[1]) / o.neck[2], 2)); z *= 1 - (front ? o.neck[3] : o.neck[4]) * nk; }
+        return z;
+      }
+      var pos = [], uvs = [], idx = [], map = [new Int32Array(N), new Int32Array(N)], groups = [];
+      function smoothField(front) {
+        var z = new Float32Array(N), t = new Float32Array(N), k, j;
+        for (i = 0; i < N; i++) z[i] = keep[i] ? height(i, front) : 0;
+        for (k = 0; k < 8; k++) {
+          for (y = 1; y < NY - 1; y++) for (x = 1; x < NX - 1; x++) { j = y * NX + x;
+            t[j] = inside[j] ? (z[j] * 4 + z[j - 1] + z[j + 1] + z[j - NX] + z[j + NX]) / 8 : 0; }
+          var sw = z; z = t; t = sw;
+        }
+        return z;
+      }
+      [1, 0].forEach(function (front, s) {
+        var start = idx.length, zf = smoothField(front);
+        for (i = 0; i < N; i++) {
+          if (!keep[i]) { map[s][i] = -1; continue; }
+          var X = (i % NX) * ST, Y = Math.floor(i / NX) * ST, z = zf[i];
+          map[s][i] = pos.length / 3;
+          pos.push(X - 200, Y - 220, front ? z + o.shift : -z * o.backScale + o.shift);
+          uvs.push(X / 400, 1 - Y / 440);
+        }
+        for (y = 0; y < NY - 1; y++) for (x = 0; x < NX - 1; x++) {
+          var a = map[s][y * NX + x], b = map[s][y * NX + x + 1], c = map[s][(y + 1) * NX + x], e = map[s][(y + 1) * NX + x + 1];
+          if (a < 0 || b < 0 || c < 0 || e < 0) continue;
+          if (front) idx.push(a, c, b, b, c, e); else idx.push(a, b, c, b, e, c);
+        }
+        groups.push([start, idx.length - start, front ? 2 : 0]);
+      });
+      var geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(idx);
+      groups.forEach(function (g) { geo.addGroup(g[0], g[1], g[2]); });
       geo.computeVertexNormals();
       return geo;
     }
@@ -254,9 +307,12 @@
       if (body) { group.remove(body); body.geometry.dispose(); }
       if (hoodMesh) { group.remove(hoodMesh); hoodMesh.geometry.dispose(); hoodMesh = null; }
       var hood = S.garment === 'hoodie';
-      body = new THREE.Mesh(shapeGeo(hood ? PATHS.hoodBody : PATHS.teeBody, hood ? 12 : 5, hood ? 12 : 8), [mats.back, mats.side, mats.front]);
+      body = new THREE.Mesh(hood
+        ? inflateGeo(PATHS.hoodBody, { r: 32, chest: 24, back: 18, tx0: 96, tx1: 304, ty0: 60, shift: 0, backScale: 1, neck: null })
+        : inflateGeo(PATHS.teeBody, { r: 26, chest: 24, back: 16, tx0: 96, tx1: 304, ty0: 50, shift: 0, backScale: 1, neck: [52, 42, 26, 0.75, 0.35] }), [mats.back, mats.side, mats.front]);
       group.add(body);
-      if (hood) { hoodMesh = new THREE.Mesh(shapeGeo(PATHS.hoodShell, 14, 12), [mats.back, mats.side, mats.front]); group.add(hoodMesh); }
+      if (!hood) { hoodMesh = new THREE.Mesh(inflateGeo('M146 36 Q200 76 254 36 Q200 46 146 36 Z', { r: 6, chest: 0, back: 0, tx0: 0, tx1: 0, ty0: 999, shift: -10, backScale: 1, neck: null }), mats.inner); group.add(hoodMesh); }
+      if (hood) { hoodMesh = new THREE.Mesh(inflateGeo(PATHS.hoodShell, { r: 40, chest: 0, back: 18, tx0: 0, tx1: 0, ty0: 999, shift: -22, backScale: 1.15, neck: null }), [mats.back, mats.side, mats.front]); group.add(hoodMesh); }
     }
 
     function resize() {

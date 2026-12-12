@@ -1,0 +1,11 @@
+BEGIN:VCARD
+VERSION:3.0
+N:Anand;Sameer;;;
+FN:Sameer Anand
+ORG:Don Wheaton Family of Dealerships
+TITLE:Sales & Leasing Consultant
+TEL;TYPE=CELL,VOICE:+17892939001
+EMAIL;TYPE=WORK,INTERNET:sanand@donwheaton.com
+ADR;TYPE=WORK:;;10727 82 Ave NW;Edmonton;AB;T6E 2B1;Canada
+URL:https://www.donwheaton.com
+END:VCARD

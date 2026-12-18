@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Apparel admin | Back Lot Printing</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+<script src="/apparel/catalog.js"></script>
+<script src="/apparel/apparel-settings.js"></script>
+<style>
+:root { --paper:#F5F1EA; --ink:#1E1B17; --muted:#5E564B; --line:#DDD4C6; --accent:#C23B12; --sand:#EDE6DA; --ok:#2F6B3A; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 'DM Sans', system-ui, sans-serif; }
+header { background: var(--ink); color: var(--paper); padding: 20px 0; }
+.wrap { width: min(1200px, 100% - 32px); margin-inline: auto; }
+h1 { font-family: Fraunces, Georgia, serif; font-size: 30px; margin: 0; }
+h2 { font-size: 20px; margin: 0 0 10px; }
+header p { margin: 4px 0 0; color: #D9D1C4; }
+section { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; margin: 18px 0; }
+.help { background: var(--sand); border: 0; }
+.help ol { margin: 6px 0 0; padding-left: 20px; }
+.row { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: end; }
+label.f { display: grid; gap: 4px; font-weight: 600; font-size: 14px; }
+input[type=number], input[type=text], textarea { font: inherit; border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 10px; background: #FBF9F5; min-height: 42px; }
+input[type=number] { width: 90px; }
+textarea { width: 100%; min-height: 60px; }
+.btn { font: inherit; font-weight: 700; border-radius: 999px; padding: 0 20px; min-height: 46px; border: 1.5px solid var(--ink); background: var(--ink); color: var(--paper); cursor: pointer; }
+.btn.alt { background: #fff; color: var(--ink); }
+.btn.acc { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btns { display: flex; flex-wrap: wrap; gap: 10px; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th { font-size: 13px; color: var(--muted); }
+td img { width: 52px; height: 65px; object-fit: contain; background: #F4F2EF; border-radius: 8px; }
+td input[type=text] { width: 100%; min-width: 150px; }
+td.c { text-align: center; }
+td input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); }
+.bad { border-color: var(--accent) !important; background: #FFF1EC !important; }
+.msg { font-weight: 600; min-height: 22px; margin: 8px 0 0; }
+.msg.ok { color: var(--ok); } .msg.err { color: var(--accent); }
+.muted { color: var(--muted); font-size: 14px; }
+.tbl { overflow-x: auto; }
+code { background: var(--sand); padding: 1px 6px; border-radius: 6px; }
+@media (max-width: 700px) { th.hide, td.hide { display: none; } }
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Apparel admin</h1><p>Set retail prices, feature or hide garments, and import products. Nothing here is public until you upload the downloaded file.</p></div></header>
+<main class="wrap">
+
+<section class="help"><h2>How to update the website</h2>
+<ol>
+  <li>Make your changes below. They save in this browser as you go.</li>
+  <li>Press <b>Download settings file</b>. You'll get <code>apparel-settings.js</code>.</li>
+  <li>On GitHub, open the <code>apparel</code> folder, choose <b>Add file → Upload files</b>, drop that file in and commit. The site updates in a minute or two.</li>
+</ol>
+<p class="muted" style="margin:10px 0 0">Only enter <b>customer</b> prices here. This file is public, so never put your wholesale costs in it. Leave a garment's price blank and the site shows "Request a quote". Batch several changes into one upload to save build minutes.</p></section>
+
+<section><h2>Print charges &amp; size surcharges</h2>
+<div class="row" id="globals"></div>
+<p class="muted">Each garment's price includes <b id="incl-n">1</b> print location. Extra locations add the charge above, per garment. Larger sizes add the surcharge per garment.</p>
+<label class="f" style="margin-top:10px">Turnaround note shown on product pages<textarea id="turnaround"></textarea></label>
+</section>
+
+<section><h2>Garments</h2>
+<p class="muted">Prices are each, by quantity: <code>1:25, 12:20, 24:17</code> means $25 each for 1–11, $20 for 12–23, $17 for 24+. Blank = Request a quote.</p>
+<div class="tbl"><table><thead><tr><th class="hide"></th><th>Garment</th><th class="c">Show</th><th class="c">Featured</th><th>Badge</th><th>Prices (qty:price)</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="msg" id="msg" role="status"></p>
+<div class="btns"><button class="btn acc" id="dl-settings" type="button">Download settings file</button><button class="btn alt" id="reset" type="button">Undo my changes</button></div>
+</section>
+
+<section><h2>Add or update garments from a spreadsheet (CSV)</h2>
+<p class="muted">Download the current list, edit it in Excel or Google Sheets, then import it. Columns: <code>id, brand, style, name, categories, type, sizes, colors, description, show, featured, badge, price_tiers</code>. Colours are <code>Name|S&amp;S colour image id (or a full image link)|#hex</code> separated by <code>;</code>. Categories: tees, hoodies, crewnecks, polos, outerwear, active, youth, hats, workwear. Type sets the print areas: tee, ls, polo, hoodie, zip, crew, cap, apron, vest, tank, onesie, pants, shorts. Only add details from the supplier's product page; stock is confirmed when you quote.</p>
+<div class="btns"><button class="btn alt" id="dl-csv" type="button">Download current list (CSV)</button><label class="btn alt" style="display:inline-flex;align-items:center">Import CSV<input type="file" id="csv" accept=".csv,text/csv" hidden></label><button class="btn" id="dl-cat" type="button" hidden>Download catalogue file</button></div>
+<p class="msg" id="csv-msg" role="status"></p>
+</section>
+</main>
+<script>
+(function () {
+  var KEY = 'bl-apparel-admin-v1';
+  var live = JSON.parse(JSON.stringify(window.BL_APPAREL_SETTINGS || {}));
+  var cat = JSON.parse(JSON.stringify(window.BL_CATALOG || { products: [] }));
+  var S, catChanged = false;
+  try { var d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d && d.s) { S = d.s; if (d.cat) { cat = d.cat; catChanged = true; } } } catch (e) {}
+  if (!S) S = JSON.parse(JSON.stringify(live));
+  S.products = S.products || {}; S.printCharges = S.printCharges || {}; S.sizeSurcharge = S.sizeSurcharge || {};
+  function save() { try { localStorage.setItem(KEY, JSON.stringify({ s: S, cat: catChanged ? cat : null })); } catch (e) {} }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function tiersText(t) { return (t || []).map(function (x) { return x[0] + ':' + x[1]; }).join(', '); }
+  function parseTiers(s) {
+    s = (s || '').trim(); if (!s) return [];
+    var out = s.split(/[,\n]+/).map(function (part) { var m = part.trim().match(/^(\d+)\s*[:=]\s*\$?(\d+(?:\.\d{1,2})?)$/); return m ? [+m[1], +m[2]] : null; });
+    if (out.some(function (x) { return !x; })) return null;
+    out.sort(function (a, b) { return a[0] - b[0]; }); if (out[0][0] !== 1) out[0][0] = 1; return out;
+  }
+  var G = [['front', 'Front print', 'printCharges'], ['back', 'Back print', 'printCharges'], ['lsleeve', 'Left sleeve', 'printCharges'], ['rsleeve', 'Right sleeve', 'printCharges'], ['leg', 'Leg print', 'printCharges'], ['2XL', '2XL', 'sizeSurcharge'], ['3XL', '3XL', 'sizeSurcharge'], ['4XL', '4XL', 'sizeSurcharge'], ['5XL', '5XL', 'sizeSurcharge']];
+  function drawGlobals() {
+    document.getElementById('globals').innerHTML = G.map(function (g) { return '<label class="f">' + g[1] + ' $<input type="number" min="0" step="0.5" data-g="' + g[2] + '|' + g[0] + '" value="' + (S[g[2]][g[0]] || 0) + '"></label>'; }).join('') +
+      '<label class="f">Prints included<input type="number" min="0" max="4" step="1" id="incl" value="' + (S.includedPrints == null ? 1 : S.includedPrints) + '"></label>';
+    document.getElementById('turnaround').value = S.turnaround || '';
+    document.getElementById('incl-n').textContent = S.includedPrints == null ? 1 : S.includedPrints;
+  }
+  function drawRows() {
+    document.getElementById('rows').innerHTML = cat.products.map(function (p) {
+      var c = S.products[p.id] || {}, col = p.colors.find(function (k) { return k.n === 'Black'; }) || p.colors[0] || {};
+      return '<tr data-id="' + esc(p.id) + '"><td class="hide">' + (col.id ? '<img src="' + (/^https?:/.test(col.id) ? col.id : 'https://cdn.ssactivewear.com/Images/Color/' + col.id + '_f_fs.jpg') + '" alt="" loading="lazy">' : '') + '</td>' +
+        '<td><b>' + esc(p.brand + ' ' + p.style) + '</b><br><span class="muted">' + esc(p.name) + ' · ' + p.colors.length + ' colours</span></td>' +
+        '<td class="c"><input type="checkbox" data-k="show"' + (c.hidden ? '' : ' checked') + ' aria-label="Show on site"></td>' +
+        '<td class="c"><input type="checkbox" data-k="featured"' + (c.featured ? ' checked' : '') + ' aria-label="Featured"></td>' +
+        '<td><input type="text" data-k="badge" value="' + esc(c.badge || '') + '" placeholder="e.g. Premium" style="min-width:110px"></td>' +
+        '<td><input type="text" data-k="tiers" value="' + esc(tiersText(c.tiers)) + '" placeholder="Request a quote"></td></tr>';
+    }).join('');
+  }
+  function say(id, m, ok) { var el = document.getElementById(id); el.textContent = m; el.className = 'msg ' + (ok ? 'ok' : 'err'); }
+  document.addEventListener('input', function (e) {
+    var t = e.target;
+    if (t.dataset.g) { var a = t.dataset.g.split('|'); S[a[0]][a[1]] = Math.max(0, +t.value || 0); }
+    if (t.id === 'incl') { S.includedPrints = Math.max(0, Math.floor(+t.value || 0)); document.getElementById('incl-n').textContent = S.includedPrints; }
+    if (t.id === 'turnaround') S.turnaround = t.value;
+    var tr = t.closest('tr[data-id]');
+    if (tr) {
+      var id = tr.dataset.id, c = S.products[id] = S.products[id] || {}, k = t.dataset.k;
+      if (k === 'show') { if (t.checked) delete c.hidden; else c.hidden = true; }
+      if (k === 'featured') { if (t.checked) c.featured = true; else delete c.featured; }
+      if (k === 'badge') { if (t.value.trim()) c.badge = t.value.trim(); else delete c.badge; }
+      if (k === 'tiers') { var pt = parseTiers(t.value); t.classList.toggle('bad', pt === null); if (pt && pt.length) c.tiers = pt; else if (pt) delete c.tiers; }
+      if (!Object.keys(c).length) delete S.products[id];
+    }
+    save();
+  });
+  document.addEventListener('change', function (e) { if (e.target.type === 'checkbox') e.target.dispatchEvent(new Event('input', { bubbles: true })); });
+  function download(name, text, type) { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: type || 'text/javascript' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+  document.getElementById('dl-settings').addEventListener('click', function () {
+    if (document.querySelector('.bad')) return say('msg', 'Fix the price boxes outlined in red first. Use the format 1:25, 12:20.', false);
+    S.updated = new Date().toLocaleDateString('en-CA');
+    var head = '/* ============================================================\n   BACK LOT PRINTING: APPAREL PRICES & SETTINGS\n   Made with /apparel/admin.html on ' + S.updated + '.\n   Prices here are what CUSTOMERS pay. Never put wholesale\n   costs in this file: everything here is public.\n   ============================================================ */\n';
+    download('apparel-settings.js', head + 'window.BL_APPAREL_SETTINGS = ' + JSON.stringify(S, null, 2) + ';\n');
+    say('msg', 'Downloaded. Upload apparel-settings.js to the apparel folder on GitHub.', true);
+  });
+  document.getElementById('reset').addEventListener('click', function () {
+    if (!confirm('Undo all changes made here since the last upload?')) return;
+    try { localStorage.removeItem(KEY); } catch (e) {} location.reload();
+  });
+  /* CSV */
+  var COLS = ['id', 'brand', 'style', 'name', 'categories', 'type', 'sizes', 'colors', 'description', 'show', 'featured', 'badge', 'price_tiers'];
+  function csvCell(v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  function parseCSV(text) {
+    var rows = [], row = [], cell = '', q = false;
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+      else if (ch === '"') q = true; else if (ch === ',') { row.push(cell); cell = ''; }
+      else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+      else cell += ch;
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(function (r) { return r.some(function (c) { return c.trim(); }); });
+  }
+  document.getElementById('dl-csv').addEventListener('click', function () {
+    var lines = [COLS.join(',')].concat(cat.products.map(function (p) {
+      var c = S.products[p.id] || {};
+      return [p.id, p.brand, p.style, p.name, p.cats.join(';'), p.type, p.sizes.join(';'), p.colors.map(function (k) { return k.n + '|' + k.id + '|' + k.hex; }).join(';'), p.desc.join('\n'), c.hidden ? 'no' : 'yes', c.featured ? 'yes' : '', c.badge || '', tiersText(c.tiers)].map(csvCell).join(',');
+    }));
+    download('apparel-catalogue.csv', '\ufeff' + lines.join('\r\n'), 'text/csv');
+  });
+  document.getElementById('csv').addEventListener('change', function (e) {
+    var f = e.target.files[0]; if (!f) return;
+    f.text().then(function (text) {
+      var rows = parseCSV(text.replace(/^\ufeff/, '')); if (!rows.length) throw new Error('The file is empty.');
+      var head = rows[0].map(function (h) { return h.trim().toLowerCase(); });
+      if (head.indexOf('id') < 0 || head.indexOf('name') < 0) throw new Error('The first row needs column names, including id and name.');
+      var get = function (r, k) { var i = head.indexOf(k); return i < 0 ? '' : (r[i] || '').trim(); };
+      var added = 0, updated = 0, problems = [];
+      rows.slice(1).forEach(function (r, n) {
+        var id = get(r, 'id').toLowerCase().replace(/[^a-z0-9-]+/g, '-'); if (!id) return;
+        var colors = get(r, 'colors').split(';').map(function (s) { var a = s.split('|'); var im = (a[1] || '').trim(); return a[0] && a[0].trim() ? { id: /^\d+$/.test(im) ? +im : im, n: a[0].trim(), hex: (a[2] || '#cccccc').trim(), b: /^\d+$/.test(im) ? 1 : 0 } : null; }).filter(Boolean);
+        if (!colors.length) { problems.push('row ' + (n + 2) + ' (' + id + ') has no colours'); return; }
+        var ex = cat.products.find(function (p) { return p.id === id; });
+        var p = ex || { id: id, chart: { head: [], rows: [] } };
+        p.brand = get(r, 'brand') || p.brand || ''; p.style = get(r, 'style') || p.style || ''; p.name = get(r, 'name') || p.name;
+        p.cats = (get(r, 'categories') || (p.cats || ['tees']).join(';')).split(/[;,]/).map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean);
+        p.type = get(r, 'type') || p.type || 'tee';
+        p.sizes = (get(r, 'sizes') || (p.sizes || []).join(';')).split(/[;,]/).map(function (s) { return s.trim(); }).filter(Boolean);
+        p.colors = colors;
+        var desc = get(r, 'description'); if (desc) p.desc = desc.split(/\n/).map(function (s) { return s.trim(); }).filter(Boolean); else p.desc = p.desc || [];
+        if (!ex) { cat.products.push(p); added++; } else updated++;
+        var c = S.products[id] = S.products[id] || {};
+        var show = get(r, 'show').toLowerCase(); if (show === 'no' || show === 'false' || show === '0') c.hidden = true; else delete c.hidden;
+        var fe = get(r, 'featured').toLowerCase(); if (fe === 'yes' || fe === 'true' || fe === '1') c.featured = true; else delete c.featured;
+        var bd = get(r, 'badge'); if (bd) c.badge = bd; else delete c.badge;
+        var pt = parseTiers(get(r, 'price_tiers')); if (pt === null) problems.push('row ' + (n + 2) + ' (' + id + ') price format'); else if (pt.length) c.tiers = pt; else delete c.tiers;
+        if (!Object.keys(c).length) delete S.products[id];
+      });
+      catChanged = true; cat.updated = new Date().toLocaleDateString('en-CA'); save(); drawRows();
+      document.getElementById('dl-cat').hidden = false;
+      say('csv-msg', 'Imported: ' + added + ' added, ' + updated + ' updated.' + (problems.length ? ' Check: ' + problems.join('; ') + '.' : '') + ' Now download BOTH the catalogue file and the settings file and upload them together.', !problems.length);
+    }).catch(function (err) { say('csv-msg', err.message || 'Couldn\'t read that file.', false); });
+    e.target.value = '';
+  });
+  document.getElementById('dl-cat').addEventListener('click', function () {
+    download('catalog.js', '/* Apparel catalogue: product details, colours and size charts. Updated ' + cat.updated + ' with /apparel/admin.html.\n   No prices or stock levels are stored here. Prices live in apparel-settings.js. */\nwindow.BL_CATALOG = ' + JSON.stringify(cat) + ';\n');
+  });
+  if (catChanged) document.getElementById('dl-cat').hidden = false;
+  drawGlobals(); drawRows();
+})();
+</script>
+</body>
+</html>

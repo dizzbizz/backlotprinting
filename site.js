@@ -163,6 +163,8 @@
   function setupMenu() {
     var btn = document.querySelector('.menu-toggle');
     var nav = document.getElementById('site-nav');
+    /* The menu's Apparel link goes to the apparel catalogue on every page */
+    if (nav) nav.querySelectorAll('a').forEach(function (a) { if (/shop(\.html)?\?cat=apparel$/.test(a.getAttribute('href') || '')) a.setAttribute('href', '/apparel/'); });
     if (!btn || !nav) return;
     btn.addEventListener('click', function () {
       var open = nav.classList.toggle('open');

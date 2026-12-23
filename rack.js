@@ -100,7 +100,7 @@
       var a = li.querySelector('a.garment'), badge = li.querySelector('.flip-badge');
       function show(back) {
         li.classList.toggle('is-flipped', back);
-        if (badge) badge.textContent = back ? 'Back' : 'Front';
+        if (badge) badge.textContent = back ? (a.getAttribute('data-back-label') || 'Back') : 'Front';
         a.setAttribute('href', back ? a.getAttribute('data-back') : a.getAttribute('data-front'));
       }
       li.addEventListener('mouseenter', function () { if (matchMedia('(hover: hover)').matches) show(true); });
@@ -144,5 +144,23 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     Array.prototype.forEach.call(document.querySelectorAll('[data-rack]'), setup);
+  });
+})();
+
+
+/* Rack filter chips: show one kind of work at a time. */
+(function () {
+  var chips = document.querySelectorAll('[data-rack-filter]');
+  if (!chips.length) return;
+  var scroller = document.querySelector('.rack-scroll');
+  chips.forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      var want = chip.getAttribute('data-rack-filter');
+      chips.forEach(function (c) { var on = c === chip; c.classList.toggle('is-on', on); c.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+      document.querySelectorAll('.rack-row .hanger').forEach(function (li) {
+        li.hidden = !(want === 'all' || li.getAttribute('data-cat') === want);
+      });
+      if (scroller) scroller.scrollLeft = 0;
+    });
   });
 })();

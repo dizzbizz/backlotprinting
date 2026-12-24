@@ -1,2 +1,0 @@
-# Photos uploaded at the top level are also served from /images/rack/
-/images/rack/*  /:splat  200
